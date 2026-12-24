@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings - ParkEasy{% endblock %}
+
+{% block content %}
+<h2 class="pk-page-title fade-in"><i class="fas fa-calendar-check"></i> My Bookings</h2>
+
+<div class="card fade-in">
+    <div class="card-body">
+        {% if bookings %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-responsive-cards">
+                    <thead>
+                        <tr>
+                            <th>Lot Name</th>
+                            <th>Slot</th>
+                            <th>Vehicle</th>
+                            <th>Type</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                        <tr>
+                            <td data-label="Lot">
+                                <span class="fw-semibold">{{ booking.lot.name }}</span>
+                                <br><small style="color:var(--pk-text-muted);">{{ booking.lot.address }}</small>
+                            </td>
+                            <td data-label="Slot"><span class="badge bg-primary">{{ booking.slot.slot_number }}</span></td>
+                            <td data-label="Vehicle">{{ booking.vehicle.vehicle_number }}</td>
+                            <td data-label="Type">
+                                {% if booking.booking_type == 'prebook' %}
+                                    <span class="badge bg-warning"><i class="fas fa-calendar-check me-1"></i>Pre-book</span>
+                                {% elif booking.booking_type == 'subscription' %}
+                                    <span class="badge bg-primary"><i class="fas fa-star me-1"></i>Subscription</span>
+                                {% else %}
+                                    <span class="badge bg-secondary"><i class="fas fa-walking me-1"></i>Walk-in</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Time" style="font-size:0.88rem;">
+                                {% if booking.status == 'reserved' %}
+                                    <small style="color:var(--pk-text-muted);">Booked:</small><br>
+                                    {{ booking.booked_start.strftime('%d %b %H:%M') }} - {{ booking.booked_end.strftime('%d %b %H:%M') }}
+                                {% else %}
+                                    {% if booking.entry_time %}
+                                        <small style="color:var(--pk-text-muted);">In:</small> {{ booking.entry_time.strftime('%d %b %H:%M') }}
+                                    {% endif %}
+                                    {% if booking.exit_time %}
+                                        <br><small style="color:var(--pk-text-muted);">Out:</small> {{ booking.exit_time.strftime('%d %b %H:%M') }}
+                                    {% elif booking.status == 'active' %}
+                                        <br><small style="color:var(--pk-success);font-weight:600;">Currently parked</small>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td data-label="Status">
+                                {% if booking.status == 'active' %}
+                                    <span class="badge bg-success">Active</span>
+                                {% elif booking.status == 'reserved' %}
+                                    <span class="badge bg-warning">Reserved</span>
+                                {% elif booking.status == 'completed' %}
+                                    <span class="badge bg-secondary">Completed</span>
+                                {% elif booking.status == 'noshow' %}
+                                    <span class="badge bg-danger">No-show</span>
+                                {% elif booking.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Cancelled</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ booking.status }}</span>
+                                {% endif %}
+
+                                {% if booking.status == 'noshow' and booking.noshow_fee is defined %}
+                                    <br><small style="color:var(--pk-text-muted);">Fee: ₹{{ "%.2f"|format(booking.noshow_fee) }}</small>
+                                {% endif %}
+                                {% if booking.status == 'reserved' and booking.hold_amount is defined %}
+                                    <br><small style="color:var(--pk-text-muted);">Hold: ₹{{ "%.2f"|format(booking.hold_amount) }}</small>
+                                {% endif %}
+                            </td>
+                            <td data-label="Action">
+                                {% if booking.status == 'active' %}
+                                    <span class="badge bg-success"><i class="fas fa-car me-1"></i>Parked</span>
+                                    <br><small style="color:var(--pk-text-muted);">Show QR to exit</small>
+
+                                {% elif booking.status == 'reserved' %}
+                                    {% set hours_until = ((booking.booked_start - now).total_seconds() / 3600) %}
+                                    {% if hours_until > 2 %}
+                                        <form method="POST" action="{{ url_for('cancel_booking', booking_id=booking._id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Cancel this booking? Full refund will be issued.')">
+                                                <i class="fas fa-times me-1"></i>Cancel
+                                            </button>
+                                        </form>
+                                        <br><small style="color:var(--pk-success);"><i class="fas fa-check-circle me-1"></i>Full refund</small>
+                                    {% else %}
+                                        <form method="POST" action="{{ url_for('cancel_booking', booking_id=booking._id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-warning"
+                                                    onclick="return confirm('Cancel this booking? No refund will be issued (within 2 hours of start).')">
+                                                <i class="fas fa-times me-1"></i>Cancel
+                                            </button>
+                                        </form>
+                                        <br><small style="color:var(--pk-danger);"><i class="fas fa-exclamation-circle me-1"></i>No refund</small>
+                                    {% endif %}
+
+                                {% else %}
+                                    <span style="color:var(--pk-text-light);">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-3">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item {{ 'disabled' if page <= 1 }}">
+                        <a class="page-link" href="{{ url_for('my_bookings', page=page-1) }}">&laquo;</a>
+                    </li>
+                    {% for p in range(1, total_pages + 1) %}
+                        <li class="page-item {% if p == page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('my_bookings', page=p) }}">{{ p }}</a>
+                        </li>
+                    {% endfor %}
+                    <li class="page-item {{ 'disabled' if page >= total_pages }}">
+                        <a class="page-link" href="{{ url_for('my_bookings', page=page+1) }}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="pk-empty-state">
+                <i class="fas fa-calendar-times"></i>
+                <p>No bookings yet. <a href="{{ url_for('parking_lots') }}">Start booking now!</a></p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

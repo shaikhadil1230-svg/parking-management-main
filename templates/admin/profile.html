@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Admin - ParkEasy{% endblock %}
+
+{% block content %}
+<h2 class="pk-page-title fade-in"><i class="fas fa-user"></i> My Profile</h2>
+
+<div class="row g-3 fade-in">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-edit me-2 text-pk-primary"></i>Update Profile</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_profile') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" value="{{ user.email }}" disabled style="background:var(--pk-surface);">
+                        <small class="form-text">Email cannot be changed</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Profile Image</label>
+                        <input type="file" name="profile_image" class="form-control" accept="image/*">
+                        <small class="form-text">Max 5MB. Allowed: jpg, jpeg, png, gif</small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Update Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-info-circle me-2 text-pk-primary"></i>Account Info</h6>
+            </div>
+            <div class="card-body text-center">
+                {% if user.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/' + user.profile_image) }}" 
+                         class="mb-3" style="max-width:150px;border-radius:var(--pk-radius);border:3px solid var(--pk-border);">
+                {% else %}
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width:80px;height:80px;background:var(--pk-primary-light);">
+                        <i class="fas fa-user fa-2x" style="color:var(--pk-primary);"></i>
+                    </div>
+                {% endif %}
+                
+                <h5 class="fw-bold">{{ user.name }}</h5>
+                <p style="color:var(--pk-text-muted);">{{ user.email }}</p>
+                <p><span class="badge bg-primary">{{ user.role.upper() }}</span></p>
+                {% if user.verified %}
+                    <p><span class="badge bg-success">Verified</span></p>
+                {% else %}
+                    <p><span class="badge bg-warning">Pending Verification</span></p>
+                {% endif %}
+                <p class="small" style="color:var(--pk-text-muted);">Joined: {{ user.created_at.strftime('%Y-%m-%d') }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
